@@ -1,4 +1,4 @@
-import 'package:bonds/models/company_model.dart';
+import 'package:bonds/data/models/company_model.dart';
 import 'package:equatable/equatable.dart';
 
 abstract class CompanyState extends Equatable {

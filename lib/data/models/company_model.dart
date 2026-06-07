@@ -21,14 +21,14 @@ class CompanyBond {
   final String logo;
   final String isin;
   final String rating;
-  final String company_name;
+  final String companyName;
   final List<String> tags;
 
   CompanyBond({
     required this.logo,
     required this.isin,
     required this.rating,
-    required this.company_name,
+    required this.companyName,
     required this.tags,
   });
 
@@ -37,7 +37,7 @@ class CompanyBond {
       logo: json['logo'] ?? '',
       isin: json['isin'] ?? '',
       rating: json['rating'] ?? '',
-      company_name: json['company_name'] ?? '',
+      companyName: json['company_name'] ?? '',
       tags: List<String>.from(json['tags'] ?? []),
     );
   }
@@ -47,7 +47,7 @@ class CompanyBond {
       'logo': logo,
       'isin': isin,
       'rating': rating,
-      'company_name': company_name,
+      'company_name': companyName,
       'tags': tags,
     };
   }

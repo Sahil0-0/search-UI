@@ -1,31 +1,31 @@
-import 'package:bonds/pages/company_bond_details/company_details_page.dart';
-import 'package:bonds/pages/homepage/bloc/company_bloc.dart';
-import 'package:bonds/pages/homepage/bloc/company_event.dart';
-import 'package:bonds/pages/homepage/bloc/company_state.dart';
+import 'package:bonds/domain/repositories/company_repository.dart';
+import 'package:bonds/domain/usecases/get_company_details_usecase.dart';
+import 'package:bonds/presentation/pages/company_details/company_details_page.dart';
+import 'package:bonds/presentation/pages/company_details/bloc/company_details_bloc.dart';
+import 'package:bonds/presentation/pages/company_details/bloc/company_details_event.dart';
+import 'package:bonds/presentation/pages/homepage/bloc/company_bloc.dart';
+import 'package:bonds/presentation/pages/homepage/bloc/company_event.dart';
+import 'package:bonds/presentation/pages/homepage/bloc/company_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 
-class Homepage extends StatefulWidget {
+class Homepage extends StatelessWidget {
   const Homepage({super.key});
 
-  @override
-  State<Homepage> createState() => _HomepageState();
-}
-
-class _HomepageState extends State<Homepage> {
-  final _bloc = CompanyBloc();
-
-  @override
-  void initState() {
-    super.initState();
-    _bloc.add(const FetchCompaniesEvent());
-  }
-
-  @override
-  void dispose() {
-    _bloc.close();
-    super.dispose();
+  void _navigateToDetails(BuildContext context) {
+    final repository = context.read<CompanyRepository>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => CompanyDetailsBloc(
+            GetCompanyDetailsUseCase(repository),
+          )..add(const FetchCompanyDetailsEvent()),
+          child: const CompanyDetailsPage(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -43,7 +43,6 @@ class _HomepageState extends State<Homepage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          // 30 = vertical padding (15+15), 92 = searchbar(48)+spacer(20)+label(14)+spacer(10)
           final listMaxHeight =
               (constraints.maxHeight - 122).clamp(0.0, double.infinity);
           return Padding(
@@ -51,7 +50,7 @@ class _HomepageState extends State<Homepage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _searchBar(),
+                _searchBar(context),
                 const SizedBox(height: 20),
                 const Text(
                   'SUGGESTED RESULTS',
@@ -65,11 +64,7 @@ class _HomepageState extends State<Homepage> {
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: listMaxHeight),
                   child: GestureDetector(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const CompanyDetailsPage()),
-                    ),
+                    onTap: () => _navigateToDetails(context),
                     child: _companyList(listMaxHeight),
                   ),
                 ),
@@ -81,13 +76,14 @@ class _HomepageState extends State<Homepage> {
     );
   }
 
-  Widget _searchBar() {
+  Widget _searchBar(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1),
     );
     return TextField(
-      onChanged: (query) => _bloc.add(SearchCompaniesEvent(query)),
+      onChanged: (query) =>
+          context.read<CompanyBloc>().add(SearchCompaniesEvent(query)),
       cursorColor: Colors.black,
       cursorHeight: 12,
       cursorWidth: 1,
@@ -116,7 +112,6 @@ class _HomepageState extends State<Homepage> {
 
   Widget _companyList(double maxHeight) {
     return BlocBuilder<CompanyBloc, CompanyState>(
-      bloc: _bloc,
       builder: (context, state) {
         if (state is CompanyLoading) {
           return const Center(child: CircularProgressIndicator());
@@ -131,7 +126,8 @@ class _HomepageState extends State<Homepage> {
           return AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.only(top: 4),
-            height: (state.filteredCompanies.length * 70.0).clamp(0, maxHeight),
+            height:
+                (state.filteredCompanies.length * 70.0).clamp(0, maxHeight),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
@@ -205,7 +201,7 @@ class _HomepageState extends State<Homepage> {
                                 overflow: TextOverflow.ellipsis,
                                 text: TextSpan(
                                   children: _highlightText(
-                                      company.company_name, state.searchQuery,
+                                      company.companyName, state.searchQuery,
                                       isTitle: false),
                                 ),
                               ),

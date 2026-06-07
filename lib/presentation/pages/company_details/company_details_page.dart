@@ -1,40 +1,14 @@
-import 'package:bonds/models/company_detail_model.dart';
-import 'package:bonds/pages/company_bond_details/bloc/company_details_bloc.dart';
-import 'package:bonds/pages/company_bond_details/bloc/company_details_event.dart';
-import 'package:bonds/pages/company_bond_details/bloc/company_details_state.dart';
+import 'package:bonds/data/models/company_detail_model.dart';
+import 'package:bonds/presentation/pages/company_details/bloc/company_details_bloc.dart';
+import 'package:bonds/presentation/pages/company_details/bloc/company_details_event.dart';
+import 'package:bonds/presentation/pages/company_details/bloc/company_details_state.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 
-class CompanyDetailsPage extends StatefulWidget {
+class CompanyDetailsPage extends StatelessWidget {
   const CompanyDetailsPage({super.key});
-
-  @override
-  State<CompanyDetailsPage> createState() => _CompanyDetailsPageState();
-}
-
-class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
-  final _bloc = CompanyDetailsBloc();
-
-  int _selectedTabIndex = 0;
-  bool _isAnimated = false;
-  String _selectedChart = "EBITDA";
-
-  @override
-  void initState() {
-    super.initState();
-    _bloc.add(const FetchCompanyDetailsEvent());
-    Future.delayed(const Duration(milliseconds: 1300), () {
-      if (mounted) setState(() => _isAnimated = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _bloc.close();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +16,6 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
       backgroundColor: const Color(0xffF9FAFB),
       appBar: _appBar(context),
       body: BlocBuilder<CompanyDetailsBloc, CompanyDetailsState>(
-        bloc: _bloc,
         builder: (context, state) {
           if (state is CompanyDetailsLoading || state is CompanyDetailsInitial) {
             return const Center(child: CircularProgressIndicator());
@@ -51,7 +24,7 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
             return Center(child: Text('Error: ${state.message}'));
           }
           if (state is CompanyDetailsLoaded) {
-            return _buildBody(state.company);
+            return _buildBody(context, state);
           }
           return const SizedBox.shrink();
         },
@@ -59,7 +32,7 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
     );
   }
 
-  Widget _buildBody(CompanyDetailModel company) {
+  Widget _buildBody(BuildContext context, CompanyDetailsLoaded state) {
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -75,27 +48,32 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      border: Border.all(color: const Color(0xffE5E7EB), width: 0.5),
+                      border: Border.all(
+                          color: const Color(0xffE5E7EB), width: 0.5),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Image.network(company.logo!),
+                    child: Image.network(state.company.logo!),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    company.companyName ?? '',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    state.company.companyName ?? '',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    company.description ?? 'No Description',
-                    style: const TextStyle(color: Color(0xff6A7282), fontSize: 12),
+                    state.company.description ?? 'No Description',
+                    style: const TextStyle(
+                        color: Color(0xff6A7282), fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      _infoBadge('ISIN: ${company.isin ?? ''}', const Color(0xff2563EB)),
+                      _infoBadge('ISIN: ${state.company.isin ?? ''}',
+                          const Color(0xff2563EB)),
                       const SizedBox(width: 8),
-                      _infoBadge(company.status ?? 'N/A', const Color(0xff059669)),
+                      _infoBadge(state.company.status ?? 'N/A',
+                          const Color(0xff059669)),
                     ],
                   ),
                 ],
@@ -105,20 +83,24 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xffE5E7EB), width: 1)),
+                border: Border(
+                    bottom:
+                        BorderSide(color: Color(0xffE5E7EB), width: 1)),
               ),
               child: Row(
                 children: [
-                  _buildTab("ISIN Analysis", 0),
+                  _buildTab(context, "ISIN Analysis", 0,
+                      state.selectedTabIndex),
                   const SizedBox(width: 24),
-                  _buildTab("Pros & Cons", 1),
+                  _buildTab(context, "Pros & Cons", 1,
+                      state.selectedTabIndex),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _buildTabContent(company),
+              child: _buildTabContent(context, state),
             ),
             const SizedBox(height: 12),
           ],
@@ -136,13 +118,15 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
+        style: TextStyle(
+            fontSize: 10, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }
 
-  Widget _buildTabContent(CompanyDetailModel company) {
-    if (_selectedTabIndex == 0) {
+  Widget _buildTabContent(
+      BuildContext context, CompanyDetailsLoaded state) {
+    if (state.selectedTabIndex == 0) {
       return Column(
         children: [
           _card(
@@ -163,19 +147,22 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                           letterSpacing: 1.2,
                         ),
                       ),
-                      _chartToggle(),
+                      _chartToggle(context, state.selectedChart),
                     ],
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 5),
-                  child: _buildBarChart(_selectedChart == "EBITDA"),
+                  child: _buildBarChart(
+                    state.selectedChart == 'EBITDA',
+                    state.isAnimated,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          _card(child: _issuerDetails(company)),
+          _card(child: _issuerDetails(state.company)),
         ],
       );
     }
@@ -190,27 +177,38 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
               padding: EdgeInsets.only(bottom: 16),
               child: Text(
                 "Pros and Cons",
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xff020617)),
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xff020617)),
               ),
             ),
             const Text(
               'Pros',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xff15803D)),
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xff15803D)),
             ),
             const SizedBox(height: 16),
-            if (company.prosAndCons?.pros != null)
-              ...company.prosAndCons!.pros.map(
-                (pro) => _prosConsItem('assets/icons/TickIcon.svg', pro, const Color(0xff364153)),
+            if (state.company.prosAndCons?.pros != null)
+              ...state.company.prosAndCons!.pros.map(
+                (pro) => _prosConsItem(
+                    'assets/icons/TickIcon.svg', pro, const Color(0xff364153)),
               ),
             const SizedBox(height: 20),
             const Text(
               'Cons',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xffB45309)),
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xffB45309)),
             ),
             const SizedBox(height: 16),
-            if (company.prosAndCons?.cons != null)
-              ...company.prosAndCons!.cons.map(
-                (con) => _prosConsItem('assets/icons/ExclaimIcon.svg', con, const Color(0xff64748B)),
+            if (state.company.prosAndCons?.cons != null)
+              ...state.company.prosAndCons!.cons.map(
+                (con) => _prosConsItem('assets/icons/ExclaimIcon.svg', con,
+                    const Color(0xff64748B)),
               ),
           ],
         ),
@@ -224,7 +222,8 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.5), width: 0.5),
+        border:
+            Border.all(color: Colors.grey.withValues(alpha: 0.5), width: 0.5),
       ),
       child: child,
     );
@@ -241,7 +240,10 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: textColor),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: textColor),
             ),
           ),
         ],
@@ -249,7 +251,7 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
     );
   }
 
-  Widget _chartToggle() {
+  Widget _chartToggle(BuildContext context, String selectedChart) {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
@@ -258,23 +260,35 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
       ),
       child: Row(
         children: [
-          _chartToggleOption("EBITDA", const BorderRadius.only(
-            topLeft: Radius.circular(20),
-            bottomLeft: Radius.circular(20),
-          )),
-          _chartToggleOption("Revenue", const BorderRadius.only(
-            topRight: Radius.circular(20),
-            bottomRight: Radius.circular(20),
-          )),
+          _chartToggleOption(
+            context,
+            "EBITDA",
+            selectedChart,
+            const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+            ),
+          ),
+          _chartToggleOption(
+            context,
+            "Revenue",
+            selectedChart,
+            const BorderRadius.only(
+              topRight: Radius.circular(20),
+              bottomRight: Radius.circular(20),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _chartToggleOption(String label, BorderRadius radius) {
-    final isSelected = _selectedChart == label;
+  Widget _chartToggleOption(BuildContext context, String label,
+      String selectedChart, BorderRadius radius) {
+    final isSelected = selectedChart == label;
     return GestureDetector(
-      onTap: () => setState(() => _selectedChart = label),
+      onTap: () =>
+          context.read<CompanyDetailsBloc>().add(SelectChartEvent(label)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
@@ -286,7 +300,9 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w500,
-            color: isSelected ? const Color(0xff171717) : const Color(0xff737373),
+            color: isSelected
+                ? const Color(0xff171717)
+                : const Color(0xff737373),
           ),
         ),
       ),
@@ -308,12 +324,16 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
               topRight: Radius.circular(12),
             ),
             border: Border(
-              bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.5), width: 0.5),
+              bottom: BorderSide(
+                  color: Colors.grey.withValues(alpha: 0.5), width: 0.5),
             ),
           ),
           child: const Text(
             'Issuer Details',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xff020617)),
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Color(0xff020617)),
           ),
         ),
         Padding(
@@ -329,13 +349,16 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
               const SizedBox(height: 30),
               _issuerRow('Issuer Nature', details.issuerNature),
               const SizedBox(height: 30),
-              _issuerRow('Corporate Identity Number (CIN)', details.cin),
+              _issuerRow(
+                  'Corporate Identity Number (CIN)', details.cin),
               const SizedBox(height: 30),
-              _issuerRow('Name of the Lead Manager', details.leadManager),
+              _issuerRow(
+                  'Name of the Lead Manager', details.leadManager),
               const SizedBox(height: 30),
               _issuerRow('Registrar', details.registrar),
               const SizedBox(height: 30),
-              _issuerRow('Name of Debenture Trustee', details.debentureTrustee),
+              _issuerRow(
+                  'Name of Debenture Trustee', details.debentureTrustee),
             ],
           ),
         ),
@@ -349,18 +372,24 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xff1D4ED8)),
+          style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xff1D4ED8)),
         ),
         const SizedBox(height: 6),
         Text(
           value ?? '',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xff111827)),
+          style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Color(0xff111827)),
         ),
       ],
     );
   }
 
-  Widget _buildBarChart(bool isEbitda) {
+  Widget _buildBarChart(bool isEbitda, bool isAnimated) {
     return SizedBox(
       height: 170,
       child: Padding(
@@ -377,15 +406,20 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
               horizontalInterval: 0.5,
               getDrawingHorizontalLine: (value) {
                 if (value == 1 || value == 2 || value == 3) {
-                  return const FlLine(color: Color(0xffE5E5E5), strokeWidth: 1, dashArray: null);
+                  return const FlLine(
+                      color: Color(0xffE5E5E5),
+                      strokeWidth: 1,
+                      dashArray: null);
                 }
-                return const FlLine(color: Color(0xffE5E5E5), strokeWidth: 0.5);
+                return const FlLine(
+                    color: Color(0xffE5E5E5), strokeWidth: 0.5);
               },
             ),
             borderData: FlBorderData(
               show: true,
               border: const Border(
-                bottom: BorderSide(color: Color(0xffE5E5E5), width: 1),
+                bottom:
+                    BorderSide(color: Color(0xffE5E5E5), width: 1),
                 top: BorderSide(color: Color(0xffE5E5E5), width: 0.5),
               ),
             ),
@@ -400,7 +434,9 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                       return Text(
                         '₹${value.toInt()}L',
                         style: const TextStyle(
-                            fontSize: 8, fontWeight: FontWeight.w600, color: Color(0xffA3A3A3)),
+                            fontSize: 8,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xffA3A3A3)),
                       );
                     }
                     return const SizedBox.shrink();
@@ -412,20 +448,27 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                   showTitles: true,
                   interval: 1,
                   getTitlesWidget: (value, meta) {
-                    const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+                    const months = [
+                      'J', 'F', 'M', 'A', 'M', 'J',
+                      'J', 'A', 'S', 'O', 'N', 'D'
+                    ];
                     return Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         months[value.toInt()],
                         style: const TextStyle(
-                            fontSize: 8, fontWeight: FontWeight.w600, color: Color(0xffA3A3A3)),
+                            fontSize: 8,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xffA3A3A3)),
                       ),
                     );
                   },
                 ),
               ),
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+              rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
             ),
             barGroups: List.generate(12, (index) {
               return BarChartGroupData(
@@ -435,7 +478,7 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                     ? [
                         BarChartRodData(
                           fromY: 0,
-                          toY: _isAnimated ? 1 : 0,
+                          toY: isAnimated ? 1 : 0,
                           color: const Color(0xff101828),
                           width: 10,
                           borderRadius: const BorderRadius.only(
@@ -445,8 +488,9 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                         ),
                         BarChartRodData(
                           fromY: 0,
-                          toY: _isAnimated ? 1.75 : 0,
-                          color: const Color(0xff155DFC).withValues(alpha: 0.2),
+                          toY: isAnimated ? 1.75 : 0,
+                          color: const Color(0xff155DFC)
+                              .withValues(alpha: 0.2),
                           width: 10,
                           borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(2),
@@ -457,7 +501,7 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
                     : [
                         BarChartRodData(
                           fromY: 0,
-                          toY: _isAnimated ? 1.75 : 0,
+                          toY: isAnimated ? 1.75 : 0,
                           color: const Color(0xff155DFC),
                           width: 10,
                           borderRadius: const BorderRadius.only(
@@ -471,7 +515,11 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
             extraLinesData: isEbitda
                 ? ExtraLinesData(
                     verticalLines: [
-                      VerticalLine(x: 4.5, color: Colors.grey, dashArray: [5, 5], strokeWidth: 1),
+                      VerticalLine(
+                          x: 4.5,
+                          color: Colors.grey,
+                          dashArray: [5, 5],
+                          strokeWidth: 1),
                     ],
                   )
                 : null,
@@ -482,17 +530,21 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
     );
   }
 
-  Widget _buildTab(String title, int index) {
-    final isSelected = _selectedTabIndex == index;
+  Widget _buildTab(
+      BuildContext context, String title, int index, int selectedTabIndex) {
+    final isSelected = selectedTabIndex == index;
     return GestureDetector(
-      onTap: () => setState(() => _selectedTabIndex = index),
+      onTap: () =>
+          context.read<CompanyDetailsBloc>().add(SelectTabEvent(index)),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? const Color(0xff2563EB) : Colors.transparent,
+              color: isSelected
+                  ? const Color(0xff2563EB)
+                  : Colors.transparent,
               width: 2,
             ),
           ),
@@ -502,7 +554,9 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: isSelected ? const Color(0xff2563EB) : const Color(0xff4A5565),
+            color: isSelected
+                ? const Color(0xff2563EB)
+                : const Color(0xff4A5565),
           ),
         ),
       ),
@@ -524,10 +578,12 @@ class _CompanyDetailsPageState extends State<CompanyDetailsPage> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
-              border: Border.all(color: const Color(0xffE5E7EB), width: 0.5),
+              border:
+                  Border.all(color: const Color(0xffE5E7EB), width: 0.5),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0x5258660F).withValues(alpha: 0.06),
+                  color:
+                      const Color(0x5258660F).withValues(alpha: 0.06),
                   blurRadius: 5,
                   spreadRadius: 2,
                   offset: const Offset(0, 2),

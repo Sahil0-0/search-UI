@@ -1,15 +1,12 @@
-import 'dart:convert';
-
 import 'package:bloc/bloc.dart';
-import 'package:bonds/models/company_model.dart';
-import 'package:bonds/pages/homepage/bloc/company_event.dart';
-import 'package:bonds/pages/homepage/bloc/company_state.dart';
-import 'package:http/http.dart' as http;
+import 'package:bonds/domain/usecases/get_companies_usecase.dart';
+import 'package:bonds/presentation/pages/homepage/bloc/company_event.dart';
+import 'package:bonds/presentation/pages/homepage/bloc/company_state.dart';
 
 class CompanyBloc extends Bloc<CompanyEvent, CompanyState> {
-  final String _apiUrl = 'https://eol122duf9sy4de.m.pipedream.net/';
+  final GetCompaniesUseCase _getCompaniesUseCase;
 
-  CompanyBloc() : super(const CompanyInitial()) {
+  CompanyBloc(this._getCompaniesUseCase) : super(const CompanyInitial()) {
     on<FetchCompaniesEvent>(_onFetch);
     on<SearchCompaniesEvent>(_onSearch);
   }
@@ -20,16 +17,11 @@ class CompanyBloc extends Bloc<CompanyEvent, CompanyState> {
   ) async {
     emit(const CompanyLoading());
     try {
-      final response = await http.get(Uri.parse(_apiUrl));
-      if (response.statusCode == 200) {
-        final companies = CompanyModel.fromJson(json.decode(response.body)).data;
-        emit(CompanyLoaded(
-          allCompanies: companies,
-          filteredCompanies: List.from(companies),
-        ));
-      } else {
-        emit(const CompanyError('Failed to load data'));
-      }
+      final companies = await _getCompaniesUseCase();
+      emit(CompanyLoaded(
+        allCompanies: companies,
+        filteredCompanies: List.from(companies),
+      ));
     } catch (e) {
       emit(CompanyError('Error: $e'));
     }
@@ -52,11 +44,12 @@ class CompanyBloc extends Bloc<CompanyEvent, CompanyState> {
       return;
     }
 
-    final searchWords = query.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
+    final searchWords =
+        query.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
     final filtered = current.allCompanies.where((company) {
       return searchWords.every(
         (word) =>
-            company.company_name.toLowerCase().contains(word) ||
+            company.companyName.toLowerCase().contains(word) ||
             company.isin.toLowerCase().contains(word) ||
             company.rating.toLowerCase().contains(word),
       );
